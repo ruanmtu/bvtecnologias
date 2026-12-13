@@ -26,7 +26,8 @@ jobs:
           port: ${{ secrets.FTP_PORT }}
           protocol: ftp
           local-dir: site/
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          # A conta FTP da Hostinger já entra dentro de public_html
+          server-dir: ./
           # Não apaga arquivos que já existem no servidor
           dangerous-clean-slate: false
           timeout: 120000
@@ -46,7 +47,8 @@ jobs:
           port: ${{ secrets.FTP_PORT }}
           protocol: ftp
           local-dir: site/
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          # A conta FTP da Hostinger já entra dentro de public_html
+          server-dir: ./
           # Não apaga arquivos que já existem no servidor
           dangerous-clean-slate: false
           timeout: 120000

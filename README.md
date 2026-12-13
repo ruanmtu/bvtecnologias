@@ -9,6 +9,8 @@ HTML, CSS e JavaScript puros, sem build.
 - `site/js/config.js`: número do WhatsApp e mensagem padrão
 - `.github/workflows/deploy.yml`: deploy automático via FTP a cada push na `main`
 
+O deploy envia para a pasta onde a conta FTP entra (na Hostinger, já é o `public_html`).
+
 ## Secrets do GitHub (Settings → Secrets and variables → Actions)
 
 | Nome | Valor |
@@ -17,7 +19,6 @@ HTML, CSS e JavaScript puros, sem build.
 | `FTP_USERNAME` | usuário FTP |
 | `FTP_PASSWORD` | senha FTP |
 | `FTP_PORT` | `21` |
-| `FTP_SERVER_DIR` | `public_html/` (com a barra no final) |
 
 ## Ver localmente
 
