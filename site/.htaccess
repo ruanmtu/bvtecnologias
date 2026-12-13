@@ -1,3 +1,6 @@
+# Abre o index.html antes da página padrão "Em breve" da Hostinger (default.php)
+DirectoryIndex index.html index.php
+
 # Força HTTPS
 RewriteEngine On
 RewriteCond %{HTTPS} off
