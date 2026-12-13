@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bvtech.site/sitemap.xml
