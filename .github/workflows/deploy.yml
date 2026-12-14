@@ -43,10 +43,41 @@ jobs:
 
       - name: Aguardar antes de tentar de novo
         if: steps.ftp1.outcome == 'failure'
-        run: sleep 20
+        run: sleep 45
 
       - name: Enviar via FTP (nova tentativa)
+        id: ftp2
         if: steps.ftp1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT }}
+          protocol: ftp
+          local-dir: site/
+          # A conta FTP da Hostinger já entra dentro de public_html
+          server-dir: ./
+          # Não apaga arquivos que já existem no servidor
+          dangerous-clean-slate: false
+          # Banco de dados e imagens enviadas pelo painel ficam só no servidor
+          exclude: |
+            **/.git*
+            **/.git*/**
+            dados/*.sqlite*
+            uploads/**/*.webp
+            uploads/**/*.jpg
+            uploads/**/*.png
+          timeout: 120000
+          log-level: verbose
+
+      - name: Aguardar mais um pouco
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        run: sleep 90
+
+      - name: Enviar via FTP (última tentativa)
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
