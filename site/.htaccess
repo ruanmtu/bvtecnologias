@@ -1,5 +1,5 @@
-# Abre o index.html antes da página padrão "Em breve" da Hostinger (default.php)
-DirectoryIndex index.html index.php
+# Página inicial do site (antes da página padrão "Em breve" da Hostinger)
+DirectoryIndex index.php index.html
 
 # Força HTTPS
 RewriteEngine On
@@ -20,3 +20,17 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
 Options -Indexes
+
+# Bloqueia arquivos internos
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|db|log|md|json)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+# Segurança básica
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

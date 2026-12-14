@@ -1,2 +1,7 @@
 .DS_Store
 Thumbs.db
+bv-dados/
+site/dados/*
+!site/dados/.htaccess
+site/uploads/*
+!site/uploads/.htaccess

@@ -10,13 +10,90 @@
     return "https://wa.me/" + numero + "?text=" + encodeURIComponent(texto);
   }
 
-  // Links de WhatsApp
+  // Esconde links de WhatsApp se não houver número configurado
   ["link-whats", "whats-flutuante", "whats-texto"].forEach(function (id) {
     var el = document.getElementById(id);
-    if (!el) return;
-    if (numero) el.href = linkWhats(cfg.mensagemPadrao || "");
-    else el.hidden = true;
+    if (el && !numero) el.hidden = true;
   });
+
+  /* ---------- Estatísticas (anônimas, sem cookies) ---------- */
+  var API = "api/track.php";
+  function enviar(dados) {
+    var corpo = JSON.stringify(dados);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(API, new Blob([corpo], { type: "text/plain" }))) return;
+    } catch (e) {}
+    try { fetch(API, { method: "POST", body: corpo, keepalive: true, headers: { "Content-Type": "text/plain" } }); } catch (e) {}
+  }
+  function evento(nome, valor) { enviar({ t: "ev", n: nome, v: valor || "", p: location.pathname }); }
+  window.bvEvento = evento;
+  (function () {
+    var q = new URLSearchParams(location.search);
+    enviar({
+      t: "pv", p: location.pathname, r: document.referrer,
+      us: q.get("utm_source") || "", um: q.get("utm_medium") || "", uc: q.get("utm_campaign") || "",
+      w: window.innerWidth, l: navigator.language || ""
+    });
+    setInterval(function () {
+      if (document.visibilityState === "visible") enviar({ t: "hb", p: location.pathname });
+    }, 30000);
+  })();
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-ev]");
+    if (a) evento(a.getAttribute("data-ev"), a.getAttribute("data-ev-v"));
+  });
+
+  /* ---------- Portfólio: filtros e detalhes ---------- */
+  var dadosEl = document.getElementById("projetos-dados");
+  var projetos = {};
+  if (dadosEl) {
+    try { JSON.parse(dadosEl.textContent).forEach(function (p) { projetos[p.id] = p; }); } catch (e) {}
+  }
+  document.querySelectorAll(".filtro").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var f = b.getAttribute("data-filtro");
+      document.querySelectorAll(".filtro").forEach(function (x) { x.classList.toggle("ativo", x === b); });
+      document.querySelectorAll(".proj").forEach(function (c) {
+        c.hidden = !(f === "*" || c.getAttribute("data-categoria") === f);
+      });
+    });
+  });
+  var modal = document.getElementById("modal-projeto");
+  function abrirProjeto(id) {
+    var p = projetos[id];
+    if (!p || !modal) return;
+    var $ = function (i) { return document.getElementById(i); };
+    $("modal-arquivo").textContent = (p.titulo || "projeto").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".md";
+    $("modal-titulo").textContent = p.titulo;
+    $("modal-cat").textContent = p.categoria || "";
+    $("modal-cat").hidden = !p.categoria;
+    $("modal-cliente").textContent = p.cliente ? "Cliente: " + p.cliente : "";
+    $("modal-cliente").hidden = !p.cliente;
+    var desc = $("modal-desc"); desc.textContent = "";
+    String(p.descricao || "").split(/\n\s*\n|\n/).forEach(function (par) {
+      if (!par.trim()) return;
+      var el = document.createElement("p"); el.textContent = par.trim(); desc.appendChild(el);
+    });
+    var techs = $("modal-techs"); techs.textContent = "";
+    (p.tecnologias || []).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; techs.appendChild(s); });
+    var img = $("modal-img"); img.textContent = "";
+    if (p.imagem) {
+      var im = document.createElement("img"); im.src = p.imagem; im.alt = "Imagem do projeto " + p.titulo; img.appendChild(im);
+      img.hidden = false;
+    } else img.hidden = true;
+    var link = $("modal-link");
+    if (p.link) { link.href = p.link; link.hidden = false; link.onclick = function () { evento("projeto_link", p.titulo); }; }
+    else link.hidden = true;
+    if (typeof modal.showModal === "function") modal.showModal(); else modal.setAttribute("open", "");
+    evento("projeto", p.titulo);
+  }
+  document.querySelectorAll(".proj").forEach(function (c) {
+    c.addEventListener("click", function () { abrirProjeto(c.getAttribute("data-id")); });
+  });
+  if (modal) {
+    modal.querySelector(".modal__fechar").addEventListener("click", function () { modal.close(); });
+    modal.addEventListener("click", function (e) { if (e.target === modal) modal.close(); });
+  }
 
   var ano = document.getElementById("ano");
   if (ano) ano.textContent = new Date().getFullYear();
@@ -166,6 +243,7 @@
         (f.empresa.value.trim() ? "*Empresa:* " + f.empresa.value.trim() + "\n" : "") +
         "*Serviço:* " + f.servico.value + "\n\n" +
         f.mensagem.value.trim();
+      evento("formulario", f.servico.value);
       window.open(linkWhats(texto), "_blank", "noopener");
     });
   }

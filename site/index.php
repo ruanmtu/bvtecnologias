@@ -1,3 +1,14 @@
+<?php
+require __DIR__ . '/inc/bootstrap.php';
+$projetos = projetos_publicados();
+$temPortfolio = count($projetos) > 0;
+$categorias = array_values(array_unique(array_filter(array_column($projetos, 'categoria'), 'strlen')));
+$secao = 0;
+$num = function () use (&$secao) { return sprintf('%02d', ++$secao); };
+$wa = whatsapp_link((string)cfg('mensagem_whatsapp'));
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -15,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=dev">
+  <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -31,10 +42,14 @@
         <span></span><span></span><span></span>
       </button>
       <nav class="menu" id="menu" aria-label="Principal">
-        <a href="#servicos"><i>01.</i>serviços</a>
-        <a href="#processo"><i>02.</i>processo</a>
-        <a href="#diferenciais"><i>03.</i>diferenciais</a>
-        <a href="#faq"><i>04.</i>dúvidas</a>
+<?php $m = 0; $mn = function () use (&$m) { return sprintf('%02d.', ++$m); }; ?>
+        <a href="#servicos"><i><?= $mn() ?></i>serviços</a>
+<?php if ($temPortfolio): ?>
+        <a href="#portfolio"><i><?= $mn() ?></i>portfólio</a>
+<?php endif; ?>
+        <a href="#processo"><i><?= $mn() ?></i>processo</a>
+        <a href="#diferenciais"><i><?= $mn() ?></i>diferenciais</a>
+        <a href="#faq"><i><?= $mn() ?></i>dúvidas</a>
         <a class="btn btn--pequeno" href="#contato">Iniciar projeto <span aria-hidden="true">→</span></a>
       </nav>
     </div>
@@ -45,7 +60,9 @@
     <section class="hero" id="inicio">
       <div class="wrap hero__grid">
         <div class="hero__texto">
-          <p class="status revelar"><span class="status__ponto"></span>Disponível para novos projetos</p>
+          <?php if (cfg('disponivel') === '1' && cfg('status_texto') !== ''): ?>
+          <p class="status revelar"><span class="status__ponto"></span><?= e(cfg('status_texto')) ?></p>
+<?php endif; ?>
           <h1 class="revelar">
             Desenvolvemos
             <span class="linha-dig" aria-hidden="true"><span class="digitando" id="digitando">sites</span><span class="caret"></span></span>
@@ -100,7 +117,7 @@
     <section class="secao" id="servicos">
       <div class="wrap">
         <header class="cab revelar">
-          <p class="cab__rotulo"><span>01</span>// serviços</p>
+          <p class="cab__rotulo"><span><?= $num() ?></span>// serviços</p>
           <h2>O que a gente <span class="grad">constrói</span></h2>
           <p>Da presença online à automação do dia a dia: cada projeto é desenhado para o momento do seu negócio.</p>
         </header>
@@ -146,11 +163,80 @@
       </div>
     </section>
 
+
+<?php if ($temPortfolio): ?>
+    <!-- PORTFÓLIO -->
+    <section class="secao" id="portfolio">
+      <div class="wrap">
+        <header class="cab revelar">
+          <p class="cab__rotulo"><span><?= $num() ?></span>// portfólio</p>
+          <h2>Trabalhos que já <span class="grad">entregamos</span></h2>
+          <p>Alguns projetos desenvolvidos pela BV Tecnologias. Clique para ver os detalhes.</p>
+        </header>
+
+<?php if (count($categorias) > 1): ?>
+        <div class="filtros revelar" role="group" aria-label="Filtrar por categoria">
+          <button type="button" class="filtro ativo" data-filtro="*">todos</button>
+<?php foreach ($categorias as $c): ?>
+          <button type="button" class="filtro" data-filtro="<?= e($c) ?>"><?= e(mb_strtolower($c)) ?></button>
+<?php endforeach; ?>
+        </div>
+<?php endif; ?>
+
+        <div class="portfolio">
+<?php foreach ($projetos as $i => $p): $techs = lista_tecnologias($p['tecnologias']); ?>
+          <button type="button" class="proj revelar<?= $p['destaque'] ? ' proj--destaque' : '' ?>" data-id="<?= (int)$p['id'] ?>" data-categoria="<?= e($p['categoria']) ?>">
+            <span class="proj__img">
+<?php if ($p['imagem']): ?>
+              <img src="<?= e($p['imagem']) ?>" alt="" loading="lazy" decoding="async">
+<?php else: ?>
+              <span class="proj__ph" aria-hidden="true"><span class="mono">&lt;<?= e(mb_strtolower($p['titulo'])) ?> /&gt;</span></span>
+<?php endif; ?>
+              <span class="proj__ver" aria-hidden="true">ver projeto →</span>
+            </span>
+            <span class="proj__info">
+              <span class="proj__meta">
+<?php if ($p['categoria']): ?><span class="proj__cat"><?= e($p['categoria']) ?></span><?php endif; ?>
+<?php if ($p['destaque']): ?><span class="proj__badge">★ destaque</span><?php endif; ?>
+              </span>
+              <span class="proj__titulo"><?= e($p['titulo']) ?></span>
+<?php if ($p['cliente']): ?><span class="proj__cliente"><?= e($p['cliente']) ?></span><?php endif; ?>
+<?php if ($techs): ?>
+              <span class="proj__techs"><?php foreach (array_slice($techs, 0, 4) as $t): ?><span><?= e($t) ?></span><?php endforeach; ?></span>
+<?php endif; ?>
+            </span>
+          </button>
+<?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="modal" id="modal-projeto" aria-labelledby="modal-titulo">
+      <div class="modal__barra"><i></i><i></i><i></i><span class="mono" id="modal-arquivo">projeto</span>
+        <button type="button" class="modal__fechar" aria-label="Fechar">✕</button></div>
+      <div class="modal__corpo">
+        <div class="modal__img" id="modal-img"></div>
+        <div class="modal__texto">
+          <p class="proj__cat" id="modal-cat"></p>
+          <h3 id="modal-titulo"></h3>
+          <p class="modal__cliente" id="modal-cliente"></p>
+          <div class="modal__desc" id="modal-desc"></div>
+          <div class="proj__techs" id="modal-techs"></div>
+          <a class="btn" id="modal-link" href="#" target="_blank" rel="noopener">Visitar projeto <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </dialog>
+    <script type="application/json" id="projetos-dados"><?= json_encode(array_map(function ($p) {
+        return ['id' => (int)$p['id'], 'titulo' => $p['titulo'], 'cliente' => $p['cliente'], 'categoria' => $p['categoria'],
+            'descricao' => $p['descricao'], 'tecnologias' => lista_tecnologias($p['tecnologias']), 'link' => $p['link'], 'imagem' => $p['imagem']];
+    }, $projetos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<?php endif; ?>
+
     <!-- PROCESSO -->
     <section class="secao" id="processo">
       <div class="wrap processo">
         <header class="cab cab--esq revelar">
-          <p class="cab__rotulo"><span>02</span>// processo</p>
+          <p class="cab__rotulo"><span><?= $num() ?></span>// processo</p>
           <h2>Do briefing ao <span class="grad">deploy</span></h2>
           <p>Um fluxo simples e transparente. Você acompanha cada etapa, como um histórico de commits.</p>
           <a class="btn btn--fantasma" href="#contato">Começar agora <span aria-hidden="true">→</span></a>
@@ -184,7 +270,7 @@
     <section class="secao" id="diferenciais">
       <div class="wrap">
         <header class="cab revelar">
-          <p class="cab__rotulo"><span>03</span>// diferenciais</p>
+          <p class="cab__rotulo"><span><?= $num() ?></span>// diferenciais</p>
           <h2>Feito para funcionar, <span class="grad">pensado para crescer</span></h2>
           <p>Não entregamos só um visual bonito: entregamos engenharia por trás de cada pixel.</p>
         </header>
@@ -235,7 +321,7 @@
     <section class="secao" id="faq">
       <div class="wrap wrap--estreito">
         <header class="cab revelar">
-          <p class="cab__rotulo"><span>04</span>// dúvidas</p>
+          <p class="cab__rotulo"><span><?= $num() ?></span>// dúvidas</p>
           <h2>Perguntas <span class="grad">frequentes</span></h2>
         </header>
         <div class="faq">
@@ -268,20 +354,33 @@
       <div class="wrap">
         <div class="cta">
           <div class="cta__texto revelar">
-            <p class="cab__rotulo"><span>05</span>// contato</p>
+            <p class="cab__rotulo"><span><?= $num() ?></span>// contato</p>
             <h2>Vamos colocar seu projeto <span class="grad">em produção</span>?</h2>
             <p>Conte o que você precisa. Respondemos com uma proposta clara, sem compromisso.</p>
             <ul class="contato-lista">
               <li>
                 <span class="contato-lista__ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/></svg></span>
-                <div><small>WhatsApp</small><a id="whats-texto" href="#" target="_blank" rel="noopener">(85) 9 8997-7229</a></div>
+                <div><small>WhatsApp</small><a id="whats-texto" href="<?= e($wa) ?>" target="_blank" rel="noopener" data-ev="whatsapp" data-ev-v="contato"><?= e(whatsapp_formatado()) ?></a></div>
               </li>
+<?php if (cfg('email')): ?>
+              <li>
+                <span class="contato-lista__ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+                <div><small>E-mail</small><a href="mailto:<?= e(cfg('email')) ?>" data-ev="email"><?= e(cfg('email')) ?></a></div>
+              </li>
+<?php endif; ?>
+<?php foreach (['instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'github' => 'GitHub'] as $rk => $rn): if (!cfg($rk)) continue;
+    $url = cfg($rk); if (!preg_match('~^https?://~i', $url)) $url = 'https://' . ($rk === 'instagram' ? 'instagram.com/' : ($rk === 'github' ? 'github.com/' : 'linkedin.com/in/')) . ltrim($url, '@/'); ?>
+              <li>
+                <span class="contato-lista__ic"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg></span>
+                <div><small><?= e($rn) ?></small><a href="<?= e($url) ?>" target="_blank" rel="noopener" data-ev="social" data-ev-v="<?= e($rk) ?>"><?= e(preg_replace('~^https?://(www\.)?~i', '', $url)) ?></a></div>
+              </li>
+<?php endforeach; ?>
               <li>
                 <span class="contato-lista__ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></span>
                 <div><small>Site</small><span>bvtech.site</span></div>
               </li>
             </ul>
-            <a class="btn btn--whats" id="link-whats" href="#" target="_blank" rel="noopener">
+            <a class="btn btn--whats" id="link-whats" href="<?= e($wa) ?>" target="_blank" rel="noopener" data-ev="whatsapp" data-ev-v="botao">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3a.5.5 0 000-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.5-.3z"/></svg>
               Chamar no WhatsApp
             </a>
@@ -332,15 +431,15 @@
         <span class="marca__nome">tecnologias</span>
       </a>
       <p class="mono rodape__meio">feito com <span class="grad">&lt;/&gt;</span> e café</p>
-      <p class="rodape__copy">© <span id="ano"></span> BV Tecnologias. Todos os direitos reservados.</p>
+      <p class="rodape__copy">© <?= date('Y') ?> BV Tecnologias. Todos os direitos reservados. <a class="rodape__admin" href="admin/" rel="nofollow">área restrita</a></p>
     </div>
   </footer>
 
-  <a class="whats-flutuante" id="whats-flutuante" href="#" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <a class="whats-flutuante" id="whats-flutuante" href="<?= e($wa) ?>" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" data-ev="whatsapp" data-ev-v="flutuante">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3a.5.5 0 000-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.5-.3z"/></svg>
   </a>
 
-  <script src="js/config.js?v=dev"></script>
-  <script src="js/main.js?v=dev"></script>
+  <script>window.BV_CONFIG = <?= json_encode(['whatsapp' => preg_replace('/\D/', '', (string)cfg('whatsapp'))], JSON_HEX_TAG) ?>;</script>
+  <script src="<?= e(asset('js/main.js')) ?>"></script>
 </body>
 </html>

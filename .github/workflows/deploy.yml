@@ -15,9 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Versionar CSS e JS (evita cache antigo no navegador)
-        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" site/index.html
-
       - name: Enviar via FTP
         id: ftp1
         continue-on-error: true
@@ -33,6 +30,14 @@ jobs:
           server-dir: ./
           # Não apaga arquivos que já existem no servidor
           dangerous-clean-slate: false
+          # Banco de dados e imagens enviadas pelo painel ficam só no servidor
+          exclude: |
+            **/.git*
+            **/.git*/**
+            dados/*.sqlite*
+            uploads/**/*.webp
+            uploads/**/*.jpg
+            uploads/**/*.png
           timeout: 120000
           log-level: standard
 
@@ -54,5 +59,13 @@ jobs:
           server-dir: ./
           # Não apaga arquivos que já existem no servidor
           dangerous-clean-slate: false
+          # Banco de dados e imagens enviadas pelo painel ficam só no servidor
+          exclude: |
+            **/.git*
+            **/.git*/**
+            dados/*.sqlite*
+            uploads/**/*.webp
+            uploads/**/*.jpg
+            uploads/**/*.png
           timeout: 120000
           log-level: verbose
