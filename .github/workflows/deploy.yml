@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Versionar CSS e JS (evita cache antigo no navegador)
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" site/index.html
+
       - name: Enviar via FTP
         id: ftp1
         continue-on-error: true
